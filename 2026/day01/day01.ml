@@ -4,12 +4,14 @@ let rec insert assoc item =
   | (i, c) :: rest when i = item -> (i, c + 1) :: rest
   | first :: rest -> first :: insert rest item
 
-let sorted =
+let solve o =
   In_channel.with_open_bin "input" In_channel.input_lines
   |> List.map int_of_string |> List.fold_left insert []
-  |> List.sort (fun (_, a) (_, b) -> compare a b)
+  |> List.sort (fun (_, a) (_, b) -> o * compare a b)
   |> List.map fst
+  |> List.filteri (fun i _ -> i < 3)
+  |> List.fold_left ( * ) 1
 ;;
 
-sorted |> List.rev |> List.filteri (fun i _ -> i < 3) |> List.fold_left ( * ) 1 |> Printf.printf "Part 1: %d\n" ;;
-sorted |> List.filteri (fun i _ -> i < 3) |> List.fold_left ( * ) 1 |> Printf.printf "Part 2: %d\n"
+solve (-1) |> Printf.printf "Part 1: %d\n";;
+solve 1 |> Printf.printf "Part 1: %d\n"
