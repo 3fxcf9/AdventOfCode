@@ -26,7 +26,7 @@ int imin(int *arr, size_t size, int max, int ignore_1, int ignore_2){
 }
 
 int main() {
-	FILE* fptr = fopen("test", "r");
+	FILE* fptr = fopen("input", "r");
 
 	// Find max
 	int max = 0;
