@@ -62,6 +62,8 @@ int main() {
 	position = 0;
 	int best_move;
 	while ((best_move = execute_best_instruction(&position, remaining)) > -1) {
+		// position += 6 * (remaining[best_move] - 1);
+		// remaining[best_move] = 0;
 		remaining[best_move]--;
 	}
 	printf("Part 2: %d\n", position);
