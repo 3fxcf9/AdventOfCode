@@ -1,5 +1,4 @@
 import Data.Function ((&))
-import Data.List.Split (splitOn)
 import Text.Printf
 
 parse :: [String] -> (String, Int, Int)
