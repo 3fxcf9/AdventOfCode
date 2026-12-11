@@ -20,14 +20,33 @@ printGroup = V.mapM_ (putStrLn . concatMap convert . V.toList)
     convert 'S' = "🏠"
     convert ch = [ch, ch]
 
-bfs2 :: Group -> [(Int, Int)] -> Int
-bfs2 maze start = explore initialQueue initialDistances
+computeShelterDistances :: Group -> Map (Int, Int) Int
+computeShelterDistances maze = explore 0 shelters (Map.fromSet (const 0) shelters)
   where
-    rows = V.length maze
-    cols = V.length (V.head maze)
+    shelters = S.fromList [(r, c) | (r, row) <- zip [0 ..] (V.toList maze), (c, 'S') <- zip [0 ..] (V.toList row)]
 
-    initialQueue = Q.singleton start
+    explore d queue dists
+      | S.null queue = dists
+      | otherwise = explore (d + 1) next (Map.union dists (Map.fromSet (const (d + 1)) next))
+      where
+        next = S.fromList [n | q <- S.toList queue, n <- neighbors q, Map.notMember n dists]
+
+    neighbors (r, c) = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)] & filter valid
+    valid (r, c) = fromMaybe False $ do
+      row <- maze V.!? r
+      x <- row V.!? c
+      return (x /= '#')
+
+astar :: Group -> [(Int, Int)] -> Int
+astar maze start = explore initialQueue initialDistances
+  where
+    -- Actual distance of the farthest robot to its shelter
+    heuristic pos = maximum (0 : map (\p -> computeShelterDistances maze & Map.findWithDefault maxBound p) pos)
+
+    initialQueue = let h = heuristic start in S.singleton (h, h, start) -- (f_score, heuristic, position); order matters for minView
     initialDistances = Map.singleton start 0
+
+    solved = all (\(r, c) -> maze V.! r V.! c == 'S')
 
     (a, b) <+> (c, d) = (a + c, b + d)
 
@@ -41,29 +60,27 @@ bfs2 maze start = explore initialQueue initialDistances
             x <- row V.!? (c + dc)
             if x == '#' then Nothing else Just (r + dr, c + dc)
 
-    solved = all (\(r, c) -> maze V.! r V.! c == 'S')
-
-    {-# LANGUAGE BangPatterns #-}
-    explore !queue !distances =
-      case Q.viewl queue of
-        Q.EmptyL -> error "Shelter not found"
-        pos Q.:< rest
+    explore queue distances =
+      case S.minView queue of
+        Nothing -> error "Shelter not found"
+        Just ((_, _, pos), rest)
           | solved pos -> distances Map.! pos
           | otherwise ->
               let (queue', distances') = foldl' (visit pos) (rest, distances) (neighbors pos)
                in explore queue' distances'
 
-    visit pos (queue, distances) npos =
-      if Map.notMember npos distances
-        then
-          let distances' =
-                Map.insert npos (distances Map.! pos + 1) distances
-           in (queue Q.|> npos, distances')
-        else (queue, distances)
+    visit pos (queue, distances) npos
+      | maybe False (<= g) oldDistance = (queue, distances) -- no better path
+      | otherwise = (S.insert (g + h, h, npos) withoutCurrent, Map.insert npos g distances)
+      where
+        g = distances Map.! pos + 1
+        h = heuristic npos
+        oldDistance = Map.lookup npos distances
+        withoutCurrent = maybe queue (\o -> S.delete (o + h, h, npos) queue) oldDistance
 
 findRobots :: Group -> [(Int, Int)]
 findRobots group =
-  [(r, c) | r <- [0 .. (rows - 1)], c <- [0 .. (cols - 1)]] & filter (\(r, c) -> group V.! r V.! c == '@')
+  [(r, c) | r <- [0 .. (rows - 1)], c <- [0 .. (cols - 1)], group V.! r V.! c /= '@']
   where
     rows = V.length group
     cols = V.length (V.head group)
@@ -71,15 +88,11 @@ findRobots group =
 main :: IO ()
 main =
   do
-    groups :: [Group] <- readFile "test" & fmap (map (V.fromList . map V.fromList . lines) . splitOn "\n\n")
-    -- mapM_ printGroup groups
+    groups :: [Group] <- readFile "input" & fmap (map (V.fromList . map V.fromList . lines) . splitOn "\n\n")
+    mapM_ printGroup groups
 
-    let part1 = groups & foldl (\acc g -> acc * (g & findRobots & map (\r -> bfs2 g [r]) & sum)) 1
+    let part1 = groups & foldl (\acc g -> acc * (g & findRobots & map (\r -> astar g [r]) & sum)) 1
     printf "Part 1: %d\n" part1
 
-    -- let g = groups !! 1
-    -- let b = bfs2 g (findRobots g)
-    -- print b
-
-    let part2 = groups & map (\g -> bfs2 g (findRobots g)) & product
+    let part2 = groups & map (\g -> astar g (findRobots g)) & product
     printf "Part 2: %d\n" part2
