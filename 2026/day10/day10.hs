@@ -4,7 +4,6 @@ import Data.List.Split (splitOn)
 import Data.Map (Map)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe)
-import qualified Data.Sequence as Q
 import qualified Data.Set as S
 import qualified Data.Vector as V
 import Text.Printf
