@@ -79,7 +79,7 @@ astar maze start = explore initialQueue initialDistances
 
 findRobots :: Group -> [(Int, Int)]
 findRobots group =
-  [(r, c) | r <- [0 .. (rows - 1)], c <- [0 .. (cols - 1)], group V.! r V.! c /= '@']
+  [(r, c) | r <- [0 .. (rows - 1)], c <- [0 .. (cols - 1)], group V.! r V.! c == '@']
   where
     rows = V.length group
     cols = V.length (V.head group)
