@@ -20,7 +20,7 @@ enum Instruction parse_char (char c) {
 		return VIOLET;
 	default:
 		fprintf(stderr, "Error: incorrect instruction");
-		exit(-1);
+		exit(EXIT_FAILURE);
 	}
 }
 
@@ -45,9 +45,9 @@ int execute_best_instruction(int* position, int* remaining) {
 int main() {
 	FILE* fptr = fopen("input", "r");
 
-	char c;
+	int c;
 	int position = 0;
-	int remaining[6] = {0,0,0,0,0,0};
+	int remaining[6] = {0};
 	while ((c = fgetc(fptr)) != EOF) {
 		if (c == '\n') break;
 		enum Instruction i = parse_char(c);

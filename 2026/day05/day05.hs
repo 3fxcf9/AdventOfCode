@@ -7,6 +7,8 @@ type Screen = [Int]
 
 type Button = Screen -> Screen
 
+emptyScreen :: Screen = [0]
+
 toDecimal = foldl (\acc x -> acc * 10 + x) 0
 
 fromInt :: Int -> Screen
@@ -58,8 +60,7 @@ part1 buttons =
     unique [] = []
     unique (h : tl) = h : unique (filter (/= h) tl)
 
-    execute = toDecimal . foldl (\acc f -> f acc) [0]
-
+    execute = toDecimal . foldl (&) emptyScreen
     allCombinations list = [[]] ++ combinations 1 ++ combinations 2 ++ combinations 3
       where
         combinations n = mapM (const list) [1 .. n]
@@ -83,4 +84,4 @@ main =
     input <- readFile "input"
     let buttons = lines input & head & words & map (parse . init . tail)
     printf "Part 1: %d\n" (part1 buttons)
-    printf "Part 2: %d\n" (Set.foldl' (+) 0 $ part2 Set.empty [0] buttons)
+    printf "Part 2: %d\n" (Set.foldl' (+) 0 $ part2 Set.empty emptyScreen buttons)
