@@ -7,3 +7,4 @@ ignored.py
 *.cmx
 *.cmo
 *.o
+*.hi
